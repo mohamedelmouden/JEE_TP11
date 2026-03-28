@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/springsecurity6" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Accueil — SecureApp</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0a0f; --surface: #12121a; --surface2: #1a1a26;
+            --border: rgba(255,255,255,0.07); --accent: #6c63ff; --accent2: #ff6584;
+            --text: #e8e8f0; --muted: #6b6b80; --success: #4ade80;
+        }
+        body {
+            min-height: 100vh; background: var(--bg);
+            font-family: 'DM Sans', sans-serif; color: var(--text);
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 40px 40px; z-index: 0; pointer-events: none;
+        }
+        .orb {
+            position: fixed; border-radius: 50%; filter: blur(100px); opacity: 0.12;
+            pointer-events: none; z-index: 0;
+        }
+        .orb-1 { width: 600px; height: 600px; background: var(--accent); top: -200px; right: -100px; }
+        .orb-2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; left: -100px; }
+
+        /* Navbar */
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10,10,15,0.85); backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 2rem;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 64px;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem;
+        }
+        .nav-logo-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 9px; display: flex; align-items: center;
+            justify-content: center; font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(108,99,255,0.4);
+        }
+        .nav-logo span { color: var(--accent); }
+        .nav-right { display: flex; align-items: center; gap: 1rem; }
+        .nav-user {
+            display: flex; align-items: center; gap: 8px;
+            font-size: 0.88rem; color: var(--muted);
+        }
+        .avatar {
+            width: 32px; height: 32px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), #8b5cf6);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.8rem; font-weight: 700; color: white;
+            box-shadow: 0 4px 12px rgba(108,99,255,0.4);
+        }
+        .btn-logout {
+            padding: 0.45rem 1rem;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            border-radius: 8px; color: var(--muted);
+            font-family: 'DM Sans', sans-serif; font-size: 0.85rem;
+            cursor: pointer; transition: all 0.2s;
+            text-decoration: none; display: inline-block;
+        }
+        .btn-logout:hover { background: rgba(248,113,113,0.1); border-color: rgba(248,113,113,0.3); color: #f87171; }
+
+        /* Main */
+        main {
+            position: relative; z-index: 1;
+            max-width: 960px; margin: 0 auto;
+            padding: 3rem 2rem;
+            animation: fadeUp 0.6s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-block { margin-bottom: 2.5rem; }
+        .welcome-block h1 {
+            font-family: 'Syne', sans-serif; font-weight: 800;
+            font-size: 2.4rem; letter-spacing: -1px; line-height: 1.1;
+            margin-bottom: 0.5rem;
+        }
+        .welcome-block h1 span {
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .welcome-block p { color: var(--muted); font-size: 1rem; }
+
+        /* Role badges */
+        .roles-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 1rem; }
+        .role-badge {
+            font-size: 0.75rem; font-weight: 600;
+            padding: 4px 12px; border-radius: 20px;
+            letter-spacing: 0.06em; text-transform: uppercase;
+        }
+        .role-admin { background: rgba(108,99,255,0.15); color: #a78bfa; border: 1px solid rgba(108,99,255,0.3); }
+        .role-user  { background: rgba(74,222,128,0.1);  color: #4ade80;  border: 1px solid rgba(74,222,128,0.25); }
+        .role-mod   { background: rgba(251,191,36,0.1);  color: #fbbf24;  border: 1px solid rgba(251,191,36,0.25); }
+
+        /* Cards grid */
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-bottom: 2.5rem; }
+        .card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 18px; padding: 1.5rem;
+            transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+            cursor: default;
+        }
+        .card:hover { transform: translateY(-4px); box-shadow: 0 20px 40px rgba(0,0,0,0.3); border-color: rgba(108,99,255,0.3); }
+        .card-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.3rem; margin-bottom: 1rem;
+        }
+        .card-icon-purple { background: rgba(108,99,255,0.15); }
+        .card-icon-pink   { background: rgba(255,101,132,0.15); }
+        .card-icon-green  { background: rgba(74,222,128,0.1); }
+        .card-icon-yellow { background: rgba(251,191,36,0.1); }
+        .card h3 { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1rem; margin-bottom: 0.4rem; }
+        .card p  { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+        .card-action {
+            display: inline-block; margin-top: 1rem;
+            font-size: 0.82rem; color: var(--accent);
+            text-decoration: none; font-weight: 500;
+            transition: gap 0.2s;
+        }
+        .card-action:hover { text-decoration: underline; }
+
+        /* Admin section */
+        .admin-section {
+            background: var(--surface); border: 1px solid rgba(108,99,255,0.2);
+            border-radius: 18px; padding: 1.5rem 2rem;
+            margin-bottom: 2rem;
+            background: linear-gradient(135deg, rgba(108,99,255,0.05), rgba(139,92,246,0.03));
+        }
+        .admin-section h2 {
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem;
+            margin-bottom: 1rem; display: flex; align-items: center; gap: 8px;
+        }
+        .admin-links { display: flex; gap: 10px; flex-wrap: wrap; }
+        .admin-link {
+            padding: 0.5rem 1.2rem;
+            background: rgba(108,99,255,0.12);
+            border: 1px solid rgba(108,99,255,0.3);
+            border-radius: 10px; color: #a78bfa;
+            text-decoration: none; font-size: 0.85rem; font-weight: 500;
+            transition: all 0.2s;
+        }
+        .admin-link:hover { background: rgba(108,99,255,0.25); transform: translateY(-1px); }
+
+        /* Stats row */
+        .stats { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 2.5rem; }
+        .stat {
+            flex: 1; min-width: 120px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 14px; padding: 1.2rem 1.4rem;
+        }
+        .stat-value {
+            font-family: 'Syne', sans-serif; font-weight: 800;
+            font-size: 1.8rem; letter-spacing: -1px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+        /* Footer */
+        footer {
+            position: relative; z-index: 1;
+            text-align: center; padding: 2rem;
+            color: var(--muted); font-size: 0.78rem;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<!-- Navbar -->
+<nav>
+    <div class="nav-logo">
+        <div class="nav-logo-icon"></div>
+        Secure<span>App</span>
+    </div>
+    <div class="nav-right">
+        <div class="nav-user">
+            <div class="avatar" sec:authentication="name">U</div>
+            <span sec:authentication="name">Utilisateur</span>
+        </div>
+        <form th:action="@{/logout}" method="post" style="display:inline;">
+            <button type="submit" class="btn-logout">Déconnexion ↗</button>
+        </form>
+    </div>
+</nav>
+
+<main>
+
+    <!-- Welcome -->
+    <div class="welcome-block">
+        <h1>Bonjour, <span sec:authentication="name">Utilisateur</span> </h1>
+        <p>Bienvenue dans votre espace sécurisé. Voici vos accès.</p>
+        <div class="roles-row">
+            <span class="role-badge role-user" sec:authorize="hasRole('USER')">✓ User</span>
+            <span class="role-badge role-admin" sec:authorize="hasRole('ADMIN')">✓ Admin</span>
+            <span class="role-badge role-mod" sec:authorize="hasRole('MODERATOR')">✓ Moderator</span>
+        </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+        <div class="stat">
+            <div class="stat-value">3</div>
+            <div class="stat-label">Rôles disponibles</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">BCrypt</div>
+            <div class="stat-label">Algorithme de hashage</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">JPA</div>
+            <div class="stat-label">Couche de persistance</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">JWT</div>
+            <div class="stat-label">Prochaine étape</div>
+        </div>
+    </div>
+
+    <!-- Admin panel (visible only for ADMIN) -->
+    <div class="admin-section" sec:authorize="hasRole('ADMIN')">
+        <h2> Panneau d'administration</h2>
+        <div class="admin-links">
+            <a href="/admin/dashboard" class="admin-link"> Dashboard</a>
+            <a href="/admin/users" class="admin-link">Gérer les utilisateurs</a>
+            <a href="/admin/roles" class="admin-link"> Gérer les rôles</a>
+            <a href="/admin/logs" class="admin-link"> Logs de connexion</a>
+        </div>
+    </div>
+
+    <!-- Cards -->
+    <div class="cards">
+        <div class="card">
+            <div class="card-icon card-icon-purple"></div>
+            <h3>Authentification sécurisée</h3>
+            <p>Vos identifiants sont protégés par BCrypt avec un facteur de coût 12.</p>
+            <span class="card-action">En savoir plus →</span>
+        </div>
+        <div class="card">
+            <div class="card-icon card-icon-green"></div>
+            <h3>Persistance MySQL</h3>
+            <p>Vos données et rôles sont stockés de manière permanente en base de données.</p>
+            <span class="card-action">Voir la structure →</span>
+        </div>
+        <div class="card">
+            <div class="card-icon card-icon-pink"></div>
+            <h3>Contrôle d'accès par rôle</h3>
+            <p>Chaque ressource est protégée selon vos rôles assignés dans la base.</p>
+            <span class="card-action">Mes permissions →</span>
+        </div>
+        <div class="card" sec:authorize="hasAnyRole('USER', 'ADMIN')">
+            <div class="card-icon card-icon-yellow">️</div>
+            <h3>Mon profil</h3>
+            <p>Gérez vos informations personnelles et vos préférences de sécurité.</p>
+            <a href="/user/profile" class="card-action">Modifier →</a>
+        </div>
+    </div>
+
+</main>
+
+<footer>
+    Spring Security · Spring Data JPA · Thymeleaf · BCrypt · MySQL — TP10 FSTG
+</footer>
+
+</body>
+</html>
